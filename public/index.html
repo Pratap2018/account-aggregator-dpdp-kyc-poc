@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Account Aggregator × DPDP — Selective Disclosure &amp; ZK Age Proof PoC (Hypersign)</title>
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <span class="brand">AA + DPDP PoC <span class="brand-sub">powered by Hypersign</span></span>
+    <span id="mode-pill" class="mode-pill">checking mode…</span>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Proof of Concept</p>
+    <h1>An Account Aggregator&#8209;style onboarding, re-architected for DPDP</h1>
+    <p class="lede">
+      This demo plays the part of an Account Aggregator / Financial Information User onboarding a
+      customer. Identity is captured through the <strong>Hypersign ID widget</strong> (camera-based
+      Aadhaar + PAN capture), but this app's own database — the "AA dashboard" below — only ever
+      receives the specific attributes the user explicitly consented to share, plus a zero-knowledge
+      proof of age where a raw document isn't needed at all. See
+      <a href="README.md">README.md</a> for the full DPDP mapping and architecture writeup.
+    </p>
+  </section>
+
+  <section id="step-verify" class="panel">
+    <h2><span class="step-num">1</span> Capture identity via the Hypersign widget</h2>
+    <p class="muted">
+      Opens Hypersign's hosted verification widget in a popup. The widget — not this app — handles
+      camera access, Aadhaar (Offline QR / OTP) and PAN document capture, liveness, and the
+      attribute-level consent screen.
+    </p>
+    <button id="btn-start-kyc" class="btn btn-primary">Start Verification →</button>
+    <p id="verify-status" class="status"></p>
+  </section>
+
+  <section id="step-dashboard" class="panel hidden">
+    <h2><span class="step-num">2</span> What actually landed in the AA dashboard</h2>
+    <p class="muted">
+      This mirrors the consent-screen graphic at
+      <a href="https://hypersign.id/platform/selective-disclosure" target="_blank" rel="noopener">hypersign.id/platform/selective-disclosure</a> —
+      one row per credential, one field per attribute, nothing collected that wasn't switched on.
+    </p>
+    <div id="consent-record" class="consent-record"></div>
+  </section>
+
+  <section id="step-ageproof" class="panel hidden">
+    <h2><span class="step-num">3</span> Zero-knowledge age proof (no document, no DOB transmitted)</h2>
+    <p class="muted">
+      Pick a date of birth below. It is read once, in this browser tab, used to compute a single
+      boolean, and is <strong>never sent to this app's server</strong> — open devtools → Network and
+      check for yourself. Only <code>{ attribute, operator, value, unit, result, proofDigest }</code>
+      is submitted. See <code>server/zkAgeProofSim.js</code> for exactly what is and isn't real
+      cryptography here.
+    </p>
+    <label class="field">
+      <span>Date of birth (stays in your browser)</span>
+      <input type="date" id="dob-input" />
+    </label>
+    <label class="field">
+      <span>Minimum age required by the verifier</span>
+      <input type="number" id="threshold-input" value="18" min="1" max="120" />
+    </label>
+    <button id="btn-run-ageproof" class="btn btn-primary">Generate &amp; Submit Age Proof →</button>
+    <p id="ageproof-status" class="status"></p>
+  </section>
+
+  <section id="step-withdraw" class="panel hidden">
+    <h2><span class="step-num">4</span> Withdraw consent (DPDP Section 6(4))</h2>
+    <p class="muted">
+      Withdrawal has to be as easy as giving consent. Pick a purpose to revoke — the dashboard record
+      above updates immediately, redacting the disclosed values while keeping an audit stub proving
+      what was disclosed and when it was withdrawn.
+    </p>
+    <div class="withdraw-row">
+      <select id="withdraw-purpose">
+        <option value="">Withdraw everything</option>
+        <option value="identity_verification">identity_verification only</option>
+        <option value="age_eligibility_check">age_eligibility_check only</option>
+        <option value="sybil_resistance_check">sybil_resistance_check only</option>
+      </select>
+      <button id="btn-withdraw" class="btn btn-danger">Withdraw Consent →</button>
+    </div>
+    <p id="withdraw-status" class="status"></p>
+  </section>
+
+  <footer class="footer">
+    <p>
+      Built on <a href="https://hypersign.id" target="_blank" rel="noopener">Hypersign</a> —
+      <a href="https://hypersign.id/platform/consent-management" target="_blank" rel="noopener">Consent Management</a> ·
+      <a href="https://hypersign.id/platform/selective-disclosure" target="_blank" rel="noopener">Selective Disclosure</a> ·
+      <a href="https://docs.hypersign.id/hypersign-id/tutorials/how-to-integrate-hypersign-id-widget-in-your-app" target="_blank" rel="noopener">Widget Integration Docs</a> ·
+      <a href="https://entity.dashboard.hypersign.id/#/studio/login" target="_blank" rel="noopener">Dashboard</a> ·
+      <a href="https://hypersign.id/resources/blog/account-aggregator-license-dpdp-kyc-consent-gap" target="_blank" rel="noopener">Blog: the AA/DPDP consent gap</a>
+    </p>
+  </footer>
+
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "hypersign-account-aggregator-dpdp-poc",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Proof of concept: selective disclosure + zero-knowledge age proof on top of the Hypersign ID widget, for Account Aggregator-style onboarding under India's DPDP Act.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

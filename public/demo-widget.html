@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hypersign ID Widget (Simulated — Demo Mode)</title>
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="widget-body">
+
+<div class="widget-frame">
+  <div class="widget-chrome">
+    <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+    <span class="widget-url">verify.hypersign.id <em>(simulated)</em></span>
+  </div>
+
+  <div id="screen-capture" class="widget-body-inner">
+    <p class="widget-note">
+      ⚠️ Demo mode: this popup stands in for Hypersign's real hosted widget at
+      <code>verify.hypersign.id</code>, which handles actual camera access and document
+      capture. Set <code>HYPERSIGN_MODE=live</code> with real dashboard credentials to open
+      the real widget instead — no other code changes needed.
+    </p>
+    <h3>Capture identity documents</h3>
+    <div class="capture-row">
+      <span>Aadhaar (Offline QR)</span>
+      <button id="btn-scan-aadhaar" class="btn btn-small">Simulate Camera Scan</button>
+      <span id="aadhaar-check" class="check hidden">✓ captured</span>
+    </div>
+    <div class="capture-row">
+      <span>PAN</span>
+      <button id="btn-scan-pan" class="btn btn-small">Simulate Camera Scan</button>
+      <span id="pan-check" class="check hidden">✓ captured</span>
+    </div>
+    <button id="btn-to-consent" class="btn btn-primary" disabled>Continue to Consent →</button>
+  </div>
+
+  <div id="screen-consent" class="widget-body-inner hidden">
+    <h3>Review and authorise data sharing</h3>
+    <p class="widget-app-line"><strong>Account Aggregator PoC</strong> is requesting your KYC data</p>
+
+    <div class="consent-row">
+      <label class="toggle-label">
+        <input type="checkbox" id="toggle-personhood" />
+        <span>PersonhoodCredential</span>
+      </label>
+      <p class="muted small">Proves you're not a bot. Not required for this flow.</p>
+    </div>
+
+    <div class="consent-row">
+      <label class="toggle-label">
+        <input type="checkbox" id="toggle-document" checked />
+        <span>DocumentCredential</span>
+      </label>
+      <p class="muted small">From your Aadhaar + PAN scan. Pick exactly which fields to share:</p>
+      <div class="attr-checks">
+        <label><input type="checkbox" data-attr="givenNames" checked /> Given Names</label>
+        <label><input type="checkbox" data-attr="surname" checked /> Surname</label>
+        <label><input type="checkbox" data-attr="aadhaarLast4" checked /> Aadhaar (last 4 digits)</label>
+        <label><input type="checkbox" data-attr="panValid" checked /> PAN valid (yes/no)</label>
+        <label><input type="checkbox" data-attr="documentNumber" /> Full document number</label>
+        <label><input type="checkbox" data-attr="gender" /> Gender</label>
+      </div>
+    </div>
+
+    <button id="btn-authorise" class="btn btn-primary">Authorise and Continue</button>
+    <p class="widget-powered">Powered by Hypersign (simulated)</p>
+  </div>
+</div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const sessionId = params.get("sessionId");
+
+  const $ = (s) => document.querySelector(s);
+
+  $("#btn-scan-aadhaar").addEventListener("click", () => {
+    $("#aadhaar-check").classList.remove("hidden");
+    $("#btn-scan-aadhaar").disabled = true;
+    checkReady();
+  });
+  $("#btn-scan-pan").addEventListener("click", () => {
+    $("#pan-check").classList.remove("hidden");
+    $("#btn-scan-pan").disabled = true;
+    checkReady();
+  });
+  function checkReady() {
+    const ready = !$("#aadhaar-check").classList.contains("hidden") && !$("#pan-check").classList.contains("hidden");
+    $("#btn-to-consent").disabled = !ready;
+  }
+  $("#btn-to-consent").addEventListener("click", () => {
+    $("#screen-capture").classList.add("hidden");
+    $("#screen-consent").classList.remove("hidden");
+  });
+
+  $("#btn-authorise").addEventListener("click", async () => {
+    const attrValue = { givenNames: "Asha", surname: "Verma", aadhaarLast4: "8421", panValid: true, documentNumber: "REDACTED1234F", gender: "F" };
+    const attrChecks = [...document.querySelectorAll(".attr-checks input[data-attr]")];
+    const documentDisclosed = $("#toggle-document").checked;
+
+    const credentials = [
+      { type: "PersonhoodCredential", disclosed: $("#toggle-personhood").checked, reason: $("#toggle-personhood").checked ? undefined : "user declined this toggle" },
+      {
+        type: "DocumentCredential",
+        disclosed: documentDisclosed,
+        sourceDocuments: ["Aadhaar (Offline QR)", "PAN"],
+        attributes: attrChecks.map((cb) => ({
+          name: cb.dataset.attr,
+          disclosed: documentDisclosed && cb.checked,
+          value: documentDisclosed && cb.checked ? attrValue[cb.dataset.attr] : null,
+        })),
+      },
+    ];
+
+    await fetch("/api/demo/complete-widget", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId, credentials }),
+    });
+
+    if (window.opener) {
+      window.opener.postMessage({ status: "success", code: "VERIFICATION_SUCCESS", message: "Successfully verified the user." }, "*");
+    }
+    window.close();
+  });
+</script>
+</body>
+</html>
